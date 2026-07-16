@@ -235,9 +235,24 @@
     .encabezado-general{padding:10px 4px;}
     .encabezado-general h2{font-size:16px;}
   }
+
+  /* ============ AVISO TIPO "TOAST" (nuevo) ============
+     Mensaje flotante que confirma acciones como "informe limpiado"
+     o "sede agregada", sin tocar ninguna otra parte del diseño. */
+  #toastAviso{
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
+    background:var(--azul-oscuro); color:#fff; font-size:14px; font-weight:600;
+    padding:12px 22px; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.25);
+    z-index:2000; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    max-width:90%; text-align:center;
+  }
+  #toastAviso.mostrar{opacity:1; transform:translateX(-50%) translateY(0);}
+  #toastAviso.exito{background:var(--verde-ok);}
 </style>
 </head>
 <body>
+<div id="toastAviso"></div>
 <a href="https://carldesigner.vercel.app" target="_blank" rel="noopener" class="no-print" title="Desarrollado por CarlDesigner" style="position:fixed; left:0; top:50%; transform:translateY(-50%); writing-mode:vertical-rl; text-orientation:mixed; font-size:13px; font-weight:700; letter-spacing:.6px; color:#fff; text-decoration:none; background:var(--texto); padding:14px 8px; border-radius:0 8px 8px 0; z-index:400; box-shadow:2px 0 8px rgba(0,0,0,.15);">&copy; 2026 · Desarrollado por CarlDesigner</a>
 <div class="contenedor">
 <div class="col-izquierda">
@@ -266,26 +281,33 @@
         <label>🏬 Selecciona la sede</label>
         <select id="sede">
           <option value="">-- Selecciona --</option>
-              <option value="BODEGA 116">BODEGA 116</option>
-              <option value="BODEGA 29">BODEGA 29</option>
-              <option value="BODEGA 31/502">BODEGA 31/502</option>
-              <option value="BODEGA 79">BODEGA 79</option>
-              <option value="BODEGA 98">BODEGA 98</option>
-              <option value="BODEGA PISA COTA">BODEGA PISA COTA</option>
-              <option value="BODEGA RECODO">BODEGA RECODO</option>
-              <option value="BODEGA RIS 13">BODEGA RIS 13</option>
-              <option value="BODEGA RIS 40">BODEGA RIS 40</option>
-              <option value="BODEGA RIS 95">BODEGA RIS 95</option>
-              <option value="CARTAGENA">CARTAGENA</option>
-              <option value="CARTAGENA PULMON">CARTAGENA PULMON</option>
-              <option value="LA ESTRELLA">LA ESTRELLA</option>
-              <option value="RIV 13i">RIV 13i</option>
-              <option value="RIV 2i Y 5i">RIV 2i Y 5i</option>
-              <option value="YUMBO CORTIJO">YUMBO CORTIJO</option>
-              <option value="ZONA FRANCA 2">ZONA FRANCA 2</option>
-              <option value="ZONA FRANCA 4">ZONA FRANCA 4</option>
-              <option value="ZONA FRANCA 5">ZONA FRANCA 5</option>
-              <option value="ZONA FRANCA 6">ZONA FRANCA 6</option>
+          <option value="26903-DHL">26903-DHL</option>
+          <option value="501">501</option>
+          <option value="BODEGA 29">BODEGA 29</option>
+          <option value="BODEGA 31/502">BODEGA 31/502</option>
+          <option value="BODEGA 61">BODEGA 61</option>
+          <option value="BODEGA 79">BODEGA 79</option>
+          <option value="BODEGA 98">BODEGA 98</option>
+          <option value="BODEGA 116">BODEGA 116</option>
+          <option value="BODEGA PISA COTA">BODEGA PISA COTA</option>
+          <option value="BODEGA RECODO">BODEGA RECODO</option>
+          <option value="BODEGA RIS 13">BODEGA RIS 13</option>
+          <option value="BODEGA RIS 40">BODEGA RIS 40</option>
+          <option value="BODEGA RIS 95">BODEGA RIS 95</option>
+          <option value="CARTAGENA">CARTAGENA</option>
+          <option value="CARTAGENA PULMON">CARTAGENA PULMON</option>
+          <option value="LA ESTRELLA">LA ESTRELLA</option>
+          <option value="LRM1">LRM1</option>
+          <option value="LRM2">LRM2</option>
+          <option value="RIV 13i">RIV 13i & 2i</option>
+          <option value="RIV 2i Y 5i">RIV 5i</option>
+          <option value="SAN CAYETANO">SAN CAYETANO</option>
+          <option value="YUMBO CORTIJO">YUMBO CORTIJO</option>
+          <option value="ZONA FRANCA 2">ZONA FRANCA 2</option>
+          <option value="ZONA FRANCA 4">ZONA FRANCA 4</option>
+          <option value="ZONA FRANCA 5">ZONA FRANCA 5</option>
+          <option value="ZONA FRANCA 6">ZONA FRANCA 6</option>
+          <option value="ZONA FRANCA PULMON">ZONA FRANCA PULMON</option>
         </select>
       </div>
       <div class="campo">
@@ -655,6 +677,25 @@ function toggleSedeAbierta(checkbox){
   guardarEnStorage();
 }
 
+/* ============ AVISO TIPO "TOAST" (nuevo) ============
+   Función nueva e independiente: no modifica ninguna función existente,
+   solo se llama desde donde se indique. Muestra un mensaje flotante
+   por unos segundos para confirmar visualmente una acción. */
+let toastTimeoutId = null;
+function mostrarToast(mensaje, tipo){
+  const toast = document.getElementById('toastAviso');
+  if(!toast) return;
+  toast.textContent = mensaje;
+  toast.className = tipo === 'exito' ? 'exito' : '';
+  // Forzamos un pequeño delay para que la transición de opacidad se vea siempre,
+  // incluso si se llama dos veces seguidas.
+  requestAnimationFrame(() => toast.classList.add('mostrar'));
+  if(toastTimeoutId) clearTimeout(toastTimeoutId);
+  toastTimeoutId = setTimeout(() => {
+    toast.classList.remove('mostrar');
+  }, 2800);
+}
+
 function agregarSede(){
   const val = id => document.getElementById(id).value;
   const sede = val('sede');
@@ -713,6 +754,11 @@ function agregarSede(){
   actualizarSelectSede();
   guardarEnStorage();
   limpiarFormulario();
+
+  // Aviso nuevo: confirma que la sede quedó agregada y regresa el scroll
+  // al inicio del formulario para que sea fácil agregar la siguiente sede.
+  mostrarToast(`✔ "${registro.sede}" se agregó al informe`, 'exito');
+  document.querySelector('.panel.no-print').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function eliminarSede(index){
@@ -1187,6 +1233,11 @@ function limpiarTodoConReset(){
   bloquearCamposEdicion(false);
   limpiarTodo();
   actualizarBotonAgregarSede();
+
+  // Aviso nuevo: confirma que el informe quedó limpio y regresa el scroll
+  // hasta arriba del todo para que el usuario vea que ya inició de cero.
+  mostrarToast('🔄 El informe se limpió correctamente', 'exito');
+  window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
 renderizarSedesAbiertas();
