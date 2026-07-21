@@ -118,7 +118,8 @@
     background:#F4F6F8; padding:12px 0 16px;
     border-bottom:1px solid var(--gris-borde); margin-bottom:20px;
   }
-  .barra-acciones-principales .botones{margin-top:0;}
+  .barra-acciones-principales .botones{margin-top:0; flex-wrap:nowrap; gap:6px;}
+  .barra-acciones-principales button{padding:9px 12px; font-size:13px; white-space:nowrap;}
   button{border:none; border-radius:6px; padding:11px 20px; font-size:14px; font-weight:600; cursor:pointer;}
   .btn-agregar{background:var(--azul-medio); color:#fff;}
   .btn-agregar:hover{background:var(--azul-oscuro);}
@@ -283,6 +284,8 @@
           <option value="">-- Selecciona --</option>
           <option value="26903-DHL">26903-DHL</option>
           <option value="501">501</option>
+          <option value="BN005">BN005</option>
+          <option value="BN006">BN006</option>
           <option value="BODEGA 29">BODEGA 29</option>
           <option value="BODEGA 31/502">BODEGA 31/502</option>
           <option value="BODEGA 61">BODEGA 61</option>
@@ -297,8 +300,6 @@
           <option value="CARTAGENA">CARTAGENA</option>
           <option value="CARTAGENA PULMON">CARTAGENA PULMON</option>
           <option value="LA ESTRELLA">LA ESTRELLA</option>
-          <option value="LRM1">LRM1</option>
-          <option value="LRM2">LRM2</option>
           <option value="RIV 13i & 2i">RIV 13i & 2i</option>
           <option value="RIV 5i">RIV 5i</option>
           <option value="SAN CAYETANO">SAN CAYETANO</option>
@@ -408,14 +409,14 @@
 
   <!-- ============ SEDES QUE QUEDAN EN OPERACIÓN DESPUÉS DE LAS 20:00 ============ -->
   <div class="panel no-print">
-    <h2>🏬 Sedes que quedan en operación después de las 20:00</h2>
+    <h2 id="tituloPanelSedesAbiertas">🏬 Sedes que quedan en operación después de las 20:00</h2>
     <p style="font-size:12px; color:#5A6672; margin-top:-8px; margin-bottom:0;">Marca las sedes que continúan operando después de esa hora, para que el operador del turno nocturno (18:00 - 06:00) quede al tanto de cuáles debe cerrar. Usa el botón "🌙 Marcar sedes en operación" que está en la parte superior de la página.</p>
   </div>
 
   <!-- ============ MODAL: SEDES QUE QUEDAN EN OPERACIÓN ============ -->
   <div class="modal-overlay no-print" id="modalSedesAbiertas">
     <div class="modal-caja">
-      <h2 style="margin-top:0;">Sedes que quedan en operación después de las 20:00</h2>
+      <h2 id="tituloModalSedesAbiertas" style="margin-top:0;">Sedes que quedan en operación después de las 20:00</h2>
       <p style="font-size:12px; color:#5A6672; margin-bottom:14px;">Marca las sedes que continúan operando después de esa hora, para que el operador del turno nocturno (18:00 - 06:00) quede al tanto de cuáles debe cerrar.</p>
       <div id="listaSedesAbiertas">
         <p class="vacio" style="font-size:13px;">No hay sedes disponibles para marcar.</p>
@@ -460,12 +461,26 @@ function fechaHoraActual(){
   return {fecha, hora, texto: `${fecha} - ${hora}`};
 }
 
+function getHoraLimite(){
+  const diaSemana = new Date().getDay();
+  return diaSemana === 6 ? '14:00' : '20:00';
+}
+
 function actualizarRelojSistema(){
   const {texto} = fechaHoraActual();
   document.getElementById('fechaSistema').textContent = `Fecha y hora del sistema: ${texto}`;
 }
 actualizarRelojSistema();
 setInterval(actualizarRelojSistema, 30000);
+
+(function(){
+  const hl = getHoraLimite();
+  const textoHora = `después de las ${hl}`;
+  const elPanel = document.getElementById('tituloPanelSedesAbiertas');
+  const elModal = document.getElementById('tituloModalSedesAbiertas');
+  if(elPanel) elPanel.textContent = `🏬 Sedes que quedan en operación ${textoHora}`;
+  if(elModal) elModal.textContent = `Sedes que quedan en operación ${textoHora}`;
+})();
 
 function cargarFoto(input, previewId, txtId){
   distribuirArchivos(input.files);
@@ -664,6 +679,10 @@ function abrirModalSedesAbiertas(){
 function cerrarModalSedesAbiertas(){
   document.getElementById('modalSedesAbiertas').classList.remove('activo');
 }
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') cerrarModalSedesAbiertas();
+});
 
 function toggleSedeAbierta(checkbox){
   if(checkbox.checked){
@@ -959,7 +978,7 @@ function generarInformeCompleto(){
       </div>
       ${sedesAbiertasSeleccionadas.length > 0 ? `
       <div class="alerta-sedes-abiertas">
-        <strong>Sedes en operación después de las 20:00 Horas.</strong> ${sedesAbiertasSeleccionadas.join(', ')}.
+        <strong>Sedes en operación después de las ${getHoraLimite()} Horas.</strong> ${sedesAbiertasSeleccionadas.join(', ')}.
       </div>` : ''}
   `;
 
@@ -1088,7 +1107,7 @@ function construirPaginasPDF(){
       </div>
       ${sedesAbiertasSeleccionadas.length > 0 ? `
       <div class="alerta-sedes-abiertas">
-        <strong>Sedes en operación después de las 20:00:</strong> ${sedesAbiertasSeleccionadas.join(', ')}.
+        <strong>Sedes en operación después de las ${getHoraLimite()}:</strong> ${sedesAbiertasSeleccionadas.join(', ')}.
       </div>` : ''}
     </div>
   `);
