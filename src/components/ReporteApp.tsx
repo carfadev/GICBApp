@@ -4,6 +4,7 @@ import type { Registro } from '../lib/tipos';
 import { comprimirImagen, leerArchivosComoArchivos } from '../lib/imagen';
 import { guardarEstado, cargarEstado, borrarEstado } from '../lib/storage';
 import { generarInformePDF } from '../lib/pdf';
+import { configCliente } from '../client.config';
 import './app.css';
 
 function IconoPDF({ size = 24 }: { size?: number }) {
@@ -116,7 +117,7 @@ export default function ReporteApp() {
   const [hayNovedad, setHayNovedad] = useState<'si' | 'no'>('no');
   const [observaciones, setObservaciones] = useState('');
   const [fotos, setFotos] = useState<string[]>([]);
-  const [arrastrandoFotos, setArrastrandoFotos] = useState(false);
+  const [slotArrastrando, setSlotArrastrando] = useState<number | null>(null);
 
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -200,6 +201,28 @@ export default function ReporteApp() {
       let k = 0;
       for (let i = 0; i < 6 && k < validas.length; i++) {
         if (!slots[i]) {
+          slots[i] = validas[k];
+          k++;
+        }
+      }
+      return slots;
+    });
+  }
+
+  async function ponerFotosDesde(indice: number, archivos: File[]) {
+    const imgs = leerArchivosComoArchivos(archivos);
+    if (imgs.length === 0) return;
+    const comprimidas = await Promise.all(
+      imgs.slice(0, 6).map((f) => comprimirImagen(f, 1280, 0.8).catch(() => ''))
+    );
+    const validas = comprimidas.filter((s) => s.length > 0);
+    if (validas.length === 0) return;
+    setFotos((prev) => {
+      const slots = [...prev];
+      slots[indice] = validas[0];
+      let k = 1;
+      for (let i = 0; i < 6 && k < validas.length; i++) {
+        if (i !== indice && !slots[i]) {
           slots[i] = validas[k];
           k++;
         }
@@ -344,7 +367,7 @@ export default function ReporteApp() {
         sedes,
         sedesAbiertas,
         horaLimite: getHoraLimite(),
-        logoUrl: '/logo.png',
+        logoUrl: configCliente.logo,
         consecutivo: nombre,
       });
       mostrarToast('✔ Informe PDF generado', 'exito');
@@ -366,10 +389,13 @@ export default function ReporteApp() {
     <div className="app">
       <header className="app-header">
         <div className="app-titulo">
-          <img src="/logo.png" alt="Logo Repremundo" className="app-logo" />
+          <img src={configCliente.logo} alt={configCliente.logoAlt} className="app-logo" />
+          {configCliente.logoAdicional && (
+            <img src={configCliente.logoAdicional} alt={configCliente.logoAdicionalAlt} className="app-logo" />
+          )}
           <div>
-            <div className="app-titulo-texto">Cierre de Bodegas — Repremundo</div>
-            <div className="app-subtitulo">Central de Monitoreo · Generador de informes</div>
+            <div className="app-titulo-texto">{configCliente.nombre}</div>
+            <div className="app-subtitulo">{configCliente.subtitulo}</div>
           </div>
         </div>
         <button
@@ -529,15 +555,12 @@ export default function ReporteApp() {
 
         <div className="app-derecha">
           <section
-            className={`panel panel-fotos${arrastrandoFotos ? ' arrastrando' : ''}`}
+            className="panel panel-fotos"
             onDragOver={(e) => {
               e.preventDefault();
-              setArrastrandoFotos(true);
             }}
-            onDragLeave={() => setArrastrandoFotos(false)}
             onDrop={(e) => {
               e.preventDefault();
-              setArrastrandoFotos(false);
               void procesarArchivos(leerArchivosComoArchivos(e.dataTransfer.files));
             }}
           >
@@ -551,8 +574,20 @@ export default function ReporteApp() {
               {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div
                   key={i}
-                  className={`foto-slot${fotos[i] ? ' tiene' : ''}`}
+                  className={`foto-slot${fotos[i] ? ' tiene' : ''}${slotArrastrando === i ? ' arrastrando' : ''}`}
                   onClick={() => document.getElementById(`inputFoto${i}`)?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setSlotArrastrando(i);
+                  }}
+                  onDragLeave={() => setSlotArrastrando((v) => (v === i ? null : v))}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setSlotArrastrando(null);
+                    void ponerFotosDesde(i, leerArchivosComoArchivos(e.dataTransfer.files));
+                  }}
                 >
                   {fotos[i] ? (
                     <img src={fotos[i]} alt={`Foto ${i + 1}`} />
@@ -565,7 +600,7 @@ export default function ReporteApp() {
                     accept="image/*"
                     style={{ display: 'none' }}
                     onChange={(e) => {
-                      void procesarArchivos(leerArchivosComoArchivos(e.target.files));
+                      void ponerFotosDesde(i, leerArchivosComoArchivos(e.target.files));
                       e.target.value = '';
                     }}
                   />
